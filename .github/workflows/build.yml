@@ -12,40 +12,120 @@ permissions:
 
 jobs:
   build:
+    name: build (${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: arm64
+          # Native runner per arch, so the debian:trixie container needs no emulation.
+          - target: trixie-arm64
             runner: ubuntu-24.04-arm
-          - arch: amd64
+            run: ENGINE=docker ./build.sh arm64
+          - target: trixie-amd64
             runner: ubuntu-24.04
+            run: ENGINE=docker ./build.sh amd64
+          # One universal (arm64 + x86_64) build, also split into arm64 and x64 tarballs; the macos-intel job below
+          # runs the x86_64 code.
+          - target: macos
+            runner: macos-15
+            run: ./scripts/build-native.sh
+          # MSVC, from Git Bash; each runs the probe it built.
+          - target: windows-x64
+            runner: windows-2025
+            run: ./scripts/build-native.sh x64
+          - target: windows-arm64
+            runner: windows-11-arm
+            run: ./scripts/build-native.sh arm64
     runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
-      # Native runner per arch, so the debian:trixie container needs no emulation.
-      - run: ENGINE=docker ./build.sh ${{ matrix.arch }}
-      - uses: actions/upload-artifact@v6
+      - run: ${{ matrix.run }}
+      - if: matrix.target != 'macos'
+        uses: actions/upload-artifact@v6
         with:
-          name: sdl3-${{ matrix.arch }}
+          name: sdl3-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
+      # macOS: one artifact per archive, like the other platforms.
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-universal
+          path: dist/*-macos-universal.*
+          if-no-files-found: error
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-arm64
+          path: dist/*-macos-arm64.*
+          if-no-files-found: error
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-x64
+          path: dist/*-macos-x64.*
+          if-no-files-found: error
+
+  macos-intel:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: sdl3-macos-*
+          merge-multiple: true
+      - name: Run the universal and x64 probes on x86_64
+        run: |
+          for t in universal x64; do
+            mkdir "$t" && tar -C "$t" -xzf sdl3-*-macos-$t.tar.gz
+            probe=$(echo "$t"/sdl3-*/bin/sdl3probe)
+            file "$probe"
+            out=$("$probe" --wait 0.2 || true)
+            echo "$out"
+            grep -q '^sdl_version=' <<<"$out"
+          done
+
+  # The one check main's ruleset requires: green only if every build and test job is, so the matrix can change
+  # without touching the ruleset.
+  ci:
+    if: always()
+    needs: [build, macos-intel]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All builds passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: ci
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      # Releases come only from commits that went through main's PR + CI process.
+      - name: Tag must point at a commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          echo "$GITHUB_REF_NAME ($GITHUB_SHA) vs main: $status"
+          case "$status" in identical | behind) ;; *) echo "::error::$GITHUB_REF_NAME is not on main"; exit 1 ;; esac
       - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true
-      - run: cd dist && cat ./*.sha256 > SHA256SUMS && ls -la
+      - run: cd dist && cat ./*.sha256 > SHA256SUMS && cat SHA256SUMS && ls -la
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/*.tar.gz
+            dist/*.zip
             dist/SHA256SUMS
           generate_release_notes: true
