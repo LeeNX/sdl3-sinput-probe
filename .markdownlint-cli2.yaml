@@ -1,0 +1,15 @@
+# markdownlint-cli2 config -- https://github.com/DavidAnson/markdownlint (same rules as ESP32-BLE-Gamepad-HIL)
+config:
+  MD013: false          # line length -- prose and tables run long here
+  MD033: false          # inline HTML is fine in docs
+  MD060: false          # table pipe spacing -- not worth normalising
+  MD024:
+    siblings_only: true
+
+globs:
+  - "**/*.md"
+
+ignores:
+  - ".build/**"         # SDL's own sources, unpacked by scripts/build-native.sh
+  - "dist/**"
+  - "results/**"

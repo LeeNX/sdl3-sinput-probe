@@ -236,13 +236,16 @@ src/sdl3probe.c                the probe
 src/CMakeLists.txt             the probe's build on macOS and Windows
 tools/sinput_try.py            hil_runner + sdl3probe driver
 results/                       logs from runs on real hardware
-.github/workflows/build.yml    all seven archives on native runners; tags v* publish a release
+.github/workflows/build.yml    all seven archives on native runners, lint; tags v* publish a release
+.pre-commit-config.yaml        the lint/format/spelling hooks, run locally and in CI (see CONTRIBUTING.md)
 ```
 
 ## Changes and releases
 
 `main` is protected by a repository ruleset:
-- every change lands through a pull request whose `ci` check has passed (all seven builds plus the Intel Mac run);
+
+- every change lands through a pull request whose `ci` check has passed: all seven builds, the Intel Mac run, and
+  lint (format, lint and spelling; see [CONTRIBUTING.md](CONTRIBUTING.md) to run it locally first);
 - the branch must be up to date with `main` before merging, and review threads must be resolved;
 - squash or rebase merges only, so history stays linear;
 - no force pushes, and `main` can't be deleted.

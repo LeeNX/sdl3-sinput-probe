@@ -1,0 +1,7 @@
+# typos -- https://github.com/crate-ci/typos. Add real words it doesn't know here, not to the code.
+
+[default.extend-words]
+ser = "ser"   # tools/sinput_try.py's pyserial port object
+
+[files]
+extend-exclude = [".build/", "dist/", "results/"]
