@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{c,h,py,sh}]
+indent_size = 4
+
+[*.{yml,yaml,toml,json}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false  # two trailing spaces = hard line break
+
+[results/**]
+trim_trailing_whitespace = false  # raw logs, kept as captured
+insert_final_newline = false

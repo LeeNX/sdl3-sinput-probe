@@ -88,11 +88,39 @@ jobs:
             grep -q '^sdl_version=' <<<"$out"
           done
 
-  # The one check main's ruleset requires: green only if every build and test job is, so the matrix can change
+  # Same hooks as `pre-commit run --all-files` locally (.pre-commit-config.yaml): whitespace, ruff, shellcheck,
+  # clang-format, markdownlint, typos, actionlint.
+  lint:
+    runs-on: ubuntu-24.04
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install actionlint
+        run: |
+          bash <(curl -fsSL \
+            "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") \
+            "$ACTIONLINT_VERSION" /usr/local/bin
+          actionlint -version
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Run pre-commit
+        run: |
+          python -m pip install --upgrade pre-commit
+          pre-commit run --all-files --show-diff-on-failure --color always
+
+  # The one check main's ruleset requires: green only if every build, test and lint job is, so the matrix can change
   # without touching the ruleset.
   ci:
     if: always()
-    needs: [build, macos-intel]
+    needs: [build, macos-intel, lint]
     runs-on: ubuntu-24.04
     steps:
       - name: All builds passed

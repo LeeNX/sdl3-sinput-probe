@@ -179,15 +179,23 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "--wait") && i + 1 < argc) wait_s = atof(argv[++i]);
         else if (!strcmp(argv[i], "--events") && i + 1 < argc) events_s = atof(argv[++i]);
         else if (!strcmp(argv[i], "--rumble") && i + 3 < argc) {
-            rumble = 1; lo = atoi(argv[++i]); hi = atoi(argv[++i]); ms = atoi(argv[++i]);
+            rumble = 1;
+            lo = atoi(argv[++i]);
+            hi = atoi(argv[++i]);
+            ms = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--led") && i + 3 < argc) {
-            led = 1; r = atoi(argv[++i]); g = atoi(argv[++i]); b = atoi(argv[++i]);
+            led = 1;
+            r = atoi(argv[++i]);
+            g = atoi(argv[++i]);
+            b = atoi(argv[++i]);
         } else if (!strcmp(argv[i], "--player") && i + 1 < argc) player = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--no-hidapi")) hidapi = 0;
         else if (!strcmp(argv[i], "--json")) json = 1;
         else {
-            fprintf(stderr, "usage: %s [--wait S] [--events S] [--rumble LO HI MS] [--led R G B] [--player N] "
-                            "[--no-hidapi] [--json]\n", argv[0]);
+            fprintf(stderr,
+                    "usage: %s [--wait S] [--events S] [--rumble LO HI MS] [--led R G B] [--player N] "
+                    "[--no-hidapi] [--json]\n",
+                    argv[0]);
             return 2;
         }
     }
@@ -288,7 +296,8 @@ int main(int argc, char **argv)
     fact_list("buttons", names, nn);
     nn = 0;
     for (int ax = 0; ax < SDL_GAMEPAD_AXIS_COUNT; ax++) {
-        if (SDL_GamepadHasAxis(pad, (SDL_GamepadAxis)ax)) names[nn++] = SDL_GetGamepadStringForAxis((SDL_GamepadAxis)ax);
+        if (SDL_GamepadHasAxis(pad, (SDL_GamepadAxis)ax))
+            names[nn++] = SDL_GetGamepadStringForAxis((SDL_GamepadAxis)ax);
     }
     fact_list("axes", names, nn);
     fact_i("touchpads", SDL_GetNumGamepadTouchpads(pad));
@@ -368,15 +377,16 @@ int main(int argc, char **argv)
             case SDL_EVENT_GAMEPAD_TOUCHPAD_MOTION:
             case SDL_EVENT_GAMEPAD_TOUCHPAD_UP: {
                 const char *act = ev.type == SDL_EVENT_GAMEPAD_TOUCHPAD_DOWN ? "down"
-                                  : ev.type == SDL_EVENT_GAMEPAD_TOUCHPAD_UP ? "up" : "motion";
+                                  : ev.type == SDL_EVENT_GAMEPAD_TOUCHPAD_UP ? "up"
+                                                                             : "motion";
                 ev_begin("touch", ev.common.timestamp);
                 if (json) {
                     printf(",\"action\":\"%s\",\"pad\":%d,\"finger\":%d,\"x\":%.4f,\"y\":%.4f,\"p\":%.4f", act,
                            ev.gtouchpad.touchpad, ev.gtouchpad.finger, ev.gtouchpad.x, ev.gtouchpad.y,
                            ev.gtouchpad.pressure);
                 } else {
-                    printf(" %s pad=%d finger=%d x=%.4f y=%.4f p=%.4f", act, ev.gtouchpad.touchpad,
-                           ev.gtouchpad.finger, ev.gtouchpad.x, ev.gtouchpad.y, ev.gtouchpad.pressure);
+                    printf(" %s pad=%d finger=%d x=%.4f y=%.4f p=%.4f", act, ev.gtouchpad.touchpad, ev.gtouchpad.finger,
+                           ev.gtouchpad.x, ev.gtouchpad.y, ev.gtouchpad.pressure);
                 }
                 ev_end();
                 break;
@@ -410,11 +420,8 @@ int main(int argc, char **argv)
                 ev_end();
                 end = 0;
                 break;
-            case SDL_EVENT_QUIT: /* SIGINT / SIGTERM */
-                end = 0;
-                break;
-            default:
-                break;
+            case SDL_EVENT_QUIT: /* SIGINT / SIGTERM */ end = 0; break;
+            default: break;
             }
         }
         fflush(stdout);

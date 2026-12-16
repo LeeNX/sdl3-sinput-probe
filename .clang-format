@@ -1,0 +1,13 @@
+# The probe's existing style: 4 spaces, 120 columns, K&R braces (function braces on their own line), and short
+# if/else, loops and case arms kept on one line. Check: clang-format --dry-run --Werror src/*.c
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+BreakBeforeBraces: Linux
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Empty
+IndentCaseLabels: false
+SortIncludes: Never
