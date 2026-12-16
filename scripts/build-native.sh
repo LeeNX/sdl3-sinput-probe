@@ -119,9 +119,10 @@ if [ "$OS" = macos ]; then
     # This host's own slice must run on its own.
     smoke "$WORK/thin-$( [ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)/sdl3-$SDL_VERSION/bin/sdl3probe"
 else
-    # Every DLL name in the binaries: the import tables, plus DLLs SDL loads only if present (gameinput.dll,
-    # steam_api64.dll, ...). None may be the VC++ runtime.
-    echo "== DLL names (imports and optional runtime loads)"
+    # A plain scan for ASCII strings ending in .dll in the two binaries, not an import-table parse: it lists imports
+    # and names SDL may load at runtime (gameinput.dll, steam_api64.dll, ...) alike, and misses UTF-16 names. That's
+    # enough for the check below, since import tables store DLL names in ASCII: none may be the VC++ runtime.
+    echo "== DLL-like strings in sdl3probe.exe and SDL3.dll"
     dlls=$(grep -aohiE '[a-z0-9_.-]+\.dll' "$P/bin/sdl3probe.exe" "$P/bin/SDL3.dll" | tr '[:upper:]' '[:lower:]' | sort -u)
     echo "$dlls"
     if echo "$dlls" | grep -E '^(vcruntime|msvcp|msvcr)'; then
