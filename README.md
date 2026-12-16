@@ -234,7 +234,8 @@ Each change reached SDL as a `power` event with no button pressed. SDL's evdev p
 
 One gap remains in 0.9.1: SDL only takes the battery from a report it reads after it opens the gamepad, so `power=`
 at open stays `unknown` until the next input, or the heartbeat up to 60 s later. That's
-[#375](https://github.com/lemmingDev/ESP32-BLE-Gamepad/pull/375), not yet merged: the gamepad sends its report about
+[#375](https://github.com/lemmingDev/ESP32-BLE-Gamepad/pull/375), merged after 0.9.1 (unreleased as of 2026-12-16):
+the gamepad sends its report about
 300 ms and 1.5 s after SDL's FEATURES request, and with it SDL had the battery within about 1 s of the open on both
 hosts.
 
