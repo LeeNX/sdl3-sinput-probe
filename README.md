@@ -238,6 +238,7 @@ tools/sinput_try.py            hil_runner + sdl3probe driver
 results/                       logs from runs on real hardware
 .github/workflows/build.yml    all seven archives on native runners, lint; tags v* publish a release
 .pre-commit-config.yaml        the lint/format/spelling hooks, run locally and in CI (see CONTRIBUTING.md)
+.github/dependabot.yml         weekly grouped updates for GitHub Actions and pre-commit hooks
 ```
 
 ## Changes and releases
@@ -266,6 +267,10 @@ Releases are cut from `main` only:
 
 3. CI builds everything again from the tag, checks that the tag points at a commit on `main` (it stops otherwise),
    writes `SHA256SUMS`, and publishes the GitHub release with generated notes.
+
+Dependabot opens a grouped PR each Monday for newer GitHub Actions and pre-commit hooks, once a release is a week
+old (`.github/dependabot.yml`). It goes through the same `ci` check as any other PR. The SDL release and the
+`debian:trixie` image are bumped by hand.
 
 `v*` tags are protected by a second ruleset: once pushed, they can't be moved or deleted. If a release turns out
 bad, fix it on `main` and release the next patch version; don't re-tag.

@@ -1,0 +1,37 @@
+# Dependabot version updates: one grouped PR per ecosystem a week, through the same PR + `ci` process as any change.
+#
+# Not covered (Dependabot can't see them): the SDL release pinned in scripts/build-in-container.sh and
+# scripts/build-native.sh (SDL_VERSION + SDL_SHA256), and the debian:trixie image named in build.sh. Bump those by
+# hand, as their own PR.
+version: 2
+
+updates:
+  # actions/checkout, upload/download-artifact, setup-python, cache, softprops/action-gh-release
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7           # let a new release settle a week before it's proposed
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"
+
+  # The hooks in .pre-commit-config.yaml (pinned to commit SHAs, `# frozen: vX` comments kept in step)
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit-hooks:
+        patterns: ["*"]
+    commit-message:
+      prefix: "lint"
