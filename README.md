@@ -177,7 +177,7 @@ python3 tools/sinput_try.py /dev/ttyUSB0 ~/sdl3/sdl3-3.4.18/bin/sdl3probe [--no-
 | Rumble | ✅ device got left=200 right=40 | ✅ |
 | RGB LED | ✅ | — |
 | Player LED | ✅ player index 2 → device LED 3 | — |
-| Battery | ❌ `unknown` (corner case 2, fixed in library 0.9.1) | `unknown` |
+| Battery | ❌ `unknown` (corner case 2; fixed in library 0.9.1, after this run) | `unknown` |
 
 2026-11-24 on an x86 tester (Ubuntu, kernel 7.0, BlueZ, linux-hid-sinput 0.4.4), same board, firmware at f97085e5,
 comparing four paths at once with the HIL repo's `tester/sdl3_compare.py`: HIDAPI and evdev, each under hid-generic
