@@ -6,7 +6,7 @@
 version: 2
 
 updates:
-  # actions/checkout, upload/download-artifact, setup-python, cache, softprops/action-gh-release
+  # Every action the workflows in .github/workflows/ use
   - package-ecosystem: github-actions
     directory: /
     schedule:
