@@ -43,10 +43,30 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: ${{ matrix.run }}
-      - uses: actions/upload-artifact@v6
+      - if: matrix.target != 'macos'
+        uses: actions/upload-artifact@v6
         with:
           name: sdl3-${{ matrix.target }}
           path: dist/*
+          if-no-files-found: error
+      # macOS: one artifact per archive, like the other platforms.
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-universal
+          path: dist/*-macos-universal.*
+          if-no-files-found: error
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-arm64
+          path: dist/*-macos-arm64.*
+          if-no-files-found: error
+      - if: matrix.target == 'macos'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sdl3-macos-x64
+          path: dist/*-macos-x64.*
           if-no-files-found: error
 
   macos-intel:
@@ -55,7 +75,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: sdl3-macos
+          pattern: sdl3-macos-*
+          merge-multiple: true
       - name: Run the universal and x64 probes on x86_64
         run: |
           for t in universal x64; do
