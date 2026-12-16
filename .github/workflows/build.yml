@@ -41,29 +41,29 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: ${{ matrix.run }}
       - if: matrix.target != 'macos'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sdl3-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
       # macOS: one artifact per archive, like the other platforms.
       - if: matrix.target == 'macos'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sdl3-macos-universal
           path: dist/*-macos-universal.*
           if-no-files-found: error
       - if: matrix.target == 'macos'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sdl3-macos-arm64
           path: dist/*-macos-arm64.*
           if-no-files-found: error
       - if: matrix.target == 'macos'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sdl3-macos-x64
           path: dist/*-macos-x64.*
@@ -73,7 +73,7 @@ jobs:
     needs: build
     runs-on: macos-15-intel
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: sdl3-macos-*
           merge-multiple: true
@@ -95,7 +95,7 @@ jobs:
     env:
       ACTIONLINT_VERSION: "1.7.12"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -145,7 +145,7 @@ jobs:
           status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
           echo "$GITHUB_REF_NAME ($GITHUB_SHA) vs main: $status"
           case "$status" in identical | behind) ;; *) echo "::error::$GITHUB_REF_NAME is not on main"; exit 1 ;; esac
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
