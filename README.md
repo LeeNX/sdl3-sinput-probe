@@ -177,7 +177,7 @@ python3 tools/sinput_try.py /dev/ttyUSB0 ~/sdl3/sdl3-3.4.18/bin/sdl3probe [--no-
 | Rumble | ✅ device got left=200 right=40 | ✅ |
 | RGB LED | ✅ | — |
 | Player LED | ✅ player index 2 → device LED 3 | — |
-| Battery | ❌ `unknown` (corner case 2) | `unknown` |
+| Battery | ❌ `unknown` (corner case 2, fixed in library 0.9.1) | `unknown` |
 
 2026-11-24 on an x86 tester (Ubuntu, kernel 7.0, BlueZ, linux-hid-sinput 0.4.4), same board, firmware at f97085e5,
 comparing four paths at once with the HIL repo's `tester/sdl3_compare.py`: HIDAPI and evdev, each under hid-generic
@@ -205,26 +205,38 @@ The library sends the trigger value as set, and both the library and `hil_runner
 once the trigger has moved. At startup SDL's own zeroed state hides it (`state.lefttrigger=0`) until the first
 change. The evdev path shows the same, and so does macOS.
 
-### Corner case 2: the battery level never reaches SDL unless plug status is set
+### Corner case 2: the battery level didn't reach SDL unless plug status was set (fixed in library 0.9.1)
 
 SDL only reports power when the SInput plug-status byte is known: 1 no battery, 2 charging, 3 charged, 4 on battery
-(`HandleStatePacket` in SDL's `SDL_hidapi_sinput.c`). For 0 (unknown) it drops the level. The library derives
-plug status from its BLE Battery Power State bits (`setPowerStateAll` and friends), and `BATTERY 77` on its own
-leaves those unknown, so SDL shows `power=unknown battery=-1`. The linux-hid-sinput kernel driver does show
-capacity 77.
+(`HandleStatePacket` in SDL's `SDL_hidapi_sinput.c`). For 0 (unknown) it drops the level. Up to 0.9.0 the library
+derived plug status only from its BLE Battery Power State bits (`setPowerStateAll` and friends), so `BATTERY 77` on
+its own left it unknown and SDL showed `power=unknown battery=-1`, while the linux-hid-sinput kernel driver showed
+capacity 77. A new power state also waited for the next button or axis change, and `charged` never appeared.
 
-Setting the power state as well gets it through (2026-12-16, macOS; same SDL driver code as Linux):
+[ESP32-BLE-Gamepad 0.9.1](https://github.com/lemmingDev/ESP32-BLE-Gamepad/releases/tag/v0.9.1)
+([#368](https://github.com/lemmingDev/ESP32-BLE-Gamepad/pull/368)) fixed all three. A battery level set on its own
+now reads as on battery, present with neither charging nor discharging reads as charged, and a power-state change
+sends a report straight away. An idle SInput gamepad also resends its report every 60 s (the heartbeat,
+`setSInputHeartbeatMs()`). With 0.9.1, after `BATTERY 77` (2026-12-16, SDL 3.4.18 on macOS 27; on a Raspberry Pi 4
+the raw reports carry the same plug status and level):
 
-| `hil_runner` after `BATTERY 77` | SDL `power` | SDL `battery` |
+| `hil_runner` | SDL `power` | SDL `battery` |
 |---|---|---|
-| (nothing) or `POWERSTATE 0 0 0 0` | `unknown` | -1 |
-| `POWERSTATE 3 3 2 2` (present, discharging, not charging) | `on_battery` | 77 |
+| (nothing) or `POWERSTATE 0 0 0 0` | `on_battery` | 77 |
+| `POWERSTATE 3 3 2 2` (present, discharging) | `on_battery` | 77 |
 | `POWERSTATE 3 2 3 2` (present, charging) | `charging` | 77 |
+| `POWERSTATE 3 2 2 2` (present, neither) | `charged` | 100 (SDL forces it) |
 | `POWERSTATE 2 0 0 0` (battery not present) | `no_battery` | 0 (SDL forces it) |
+| `POWERSTATE 3 3 3 2` (discharging and charging both set) | `charging` | 77 |
+| `POWERSTATE 3 3 2 3` (critically low) | `on_battery` | 77: SInput has no field for it |
 
-`charged` never appears: the library has no "charged" signal, so a full battery on the charger still reports
-charging. The new state also isn't sent by itself. It rides in the next input report, so SDL sees it at the next
-button or axis change, and `power=` at open stays `unknown` until then.
+Each change reached SDL as a `power` event with no button pressed. SDL's evdev path still shows `unknown`.
+
+One gap remains in 0.9.1: SDL only takes the battery from a report it reads after it opens the gamepad, so `power=`
+at open stays `unknown` until the next input, or the heartbeat up to 60 s later. That's
+[#375](https://github.com/lemmingDev/ESP32-BLE-Gamepad/pull/375), not yet merged: the gamepad sends its report about
+300 ms and 1.5 s after SDL's FEATURES request, and with it SDL had the battery within about 1 s of the open on both
+hosts.
 
 ## Layout
 
