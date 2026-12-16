@@ -3,16 +3,21 @@
  *   sdl3probe [--wait S] [--events S] [--rumble LO HI MS] [--led R G B] [--player N] [--no-hidapi] [--json]
  *
  * Prints one key=value line per fact so a test script can grep it, or with --json one JSON object per line:
- * {"fact": key, "value": v} for facts and {"ev": kind, "t": ms, "mono_ns": ns, ...} for events. A path starting
- * with /dev/hidraw means the HIDAPI driver (SInput here) owns the device; /dev/input/event* means SDL fell back to
- * evdev. "listening" marks the start of the event stream. SIGINT/SIGTERM end the stream early, still printing the
- * final.* facts.
+ * {"fact": key, "value": v} for facts and {"ev": kind, "t": ms, "mono_ns": ns, ...} for events. driver=hidapi
+ * means SDL's HIDAPI driver (SInput here) owns the device; anything else (evdev on Linux, iokit or mfi on macOS,
+ * rawinput, wgi, xinput or dinput on Windows) means SDL fell back to an OS backend. "listening" marks the start of
+ * the event stream. SIGINT/SIGTERM end the stream early, still printing the final.* facts. Builds on Linux, macOS
+ * and Windows.
  */
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 static int json = 0;
 
@@ -100,16 +105,53 @@ static void fact_list(const char *k, const char **items, int n)
     }
 }
 
+/* The system-wide clock Python's time.monotonic_ns() reads, so a script and the probe share a time base:
+ * CLOCK_MONOTONIC on Linux, mach_absolute_time (CLOCK_UPTIME_RAW) on macOS, QueryPerformanceCounter on Windows
+ * (Python 3.13 and later; older Pythons use GetTickCount64 there). */
 static Uint64 mono_ns(void)
 {
+#if defined(_WIN32)
+    LARGE_INTEGER c, f;
+    QueryPerformanceCounter(&c);
+    QueryPerformanceFrequency(&f);
+    Uint64 q = (Uint64)c.QuadPart, hz = (Uint64)f.QuadPart;
+    return q / hz * 1000000000ull + q % hz * 1000000000ull / hz;
+#elif defined(__APPLE__)
+    return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (Uint64)ts.tv_sec * 1000000000ull + (Uint64)ts.tv_nsec;
+#endif
 }
 
-/* Starts an event line: SDL's own timestamp (ms since init, as before) and the same instant on CLOCK_MONOTONIC,
+/* Which SDL joystick backend owns the device, from the driver signature SDL puts in byte 14 of the joystick GUID.
+ * 0 is the platform's plain OS backend. */
+static const char *backend(SDL_GUID g)
+{
+    switch (g.data[14]) {
+    case 'h': return "hidapi";
+    case 'x': return "xinput";
+    case 'w': return "wgi";
+    case 'r': return "rawinput";
+    case 'g': return "gameinput";
+    case 'm': return "mfi";
+    case 'v': return "virtual";
+    case 0:
+#if defined(_WIN32)
+        return "dinput";
+#elif defined(__APPLE__)
+        return "iokit";
+#else
+        return "evdev";
+#endif
+    default: return "other";
+    }
+}
+
+/* Starts an event line: SDL's own timestamp (ms since init, as before) and the same instant on mono_ns()'s clock,
  * which other processes (a test script's time.monotonic_ns(), a second probe) share. The offset between the two
- * clocks is taken now, not once at start, so NTP slewing of CLOCK_MONOTONIC can't build up over a long run. */
+ * clocks is taken now, not once at start, so slewing of either clock can't build up over a long run. */
 static void ev_begin(const char *kind, Uint64 ts_ns)
 {
     Uint64 now_ticks = SDL_GetTicksNS(), now_mono = mono_ns();
@@ -213,7 +255,11 @@ int main(int argc, char **argv)
     const char *path = SDL_GetGamepadPath(pad);
     fact_s("name", SDL_GetGamepadName(pad));
     fact_s("path", path);
-    fact_s("driver", path && !strncmp(path, "/dev/hidraw", 11) ? "hidapi" : "evdev");
+    SDL_GUID guid = SDL_GetJoystickGUID(SDL_GetGamepadJoystick(pad));
+    char gbuf[33];
+    SDL_GUIDToString(guid, gbuf, sizeof gbuf);
+    fact_s("driver", backend(guid));
+    fact_s("guid", gbuf);
     fact_hex("vid", SDL_GetGamepadVendor(pad));
     fact_hex("pid", SDL_GetGamepadProduct(pad));
     fact_hex("version", SDL_GetGamepadProductVersion(pad));
@@ -350,6 +396,15 @@ int main(int argc, char **argv)
                 ev_end();
                 break;
             }
+            case SDL_EVENT_JOYSTICK_BATTERY_UPDATED: /* SInput: on a plug-status or charge-level change */
+                ev_begin("power", ev.common.timestamp);
+                if (json) {
+                    printf(",\"state\":\"%s\",\"battery\":%d", pstate(ev.jbattery.state), ev.jbattery.percent);
+                } else {
+                    printf(" %s %d", pstate(ev.jbattery.state), ev.jbattery.percent);
+                }
+                ev_end();
+                break;
             case SDL_EVENT_GAMEPAD_REMOVED:
                 ev_begin("removed", ev.common.timestamp);
                 ev_end();
