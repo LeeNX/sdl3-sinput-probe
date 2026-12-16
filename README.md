@@ -238,6 +238,34 @@ results/                       logs from runs on real hardware
 .github/workflows/build.yml    all seven archives on native runners; tags v* publish a release
 ```
 
+## Changes and releases
+
+`main` is protected by a repository ruleset:
+- every change lands through a pull request whose `ci` check has passed (all seven builds plus the Intel Mac run);
+- the branch must be up to date with `main` before merging, and review threads must be resolved;
+- squash or rebase merges only, so history stays linear;
+- no force pushes, and `main` can't be deleted.
+
+Nobody bypasses this, the admin included.
+
+Releases are cut from `main` only:
+
+1. Merge the PRs that should go out, and check that `main`'s CI run is green.
+2. Tag the merge commit with an annotated tag and push it. Use semver: minor for new platforms, probe output or an
+   SDL bump; patch for fixes.
+
+   ```sh
+   git switch main && git pull --ff-only
+   git tag -a v0.3.0 -m "v0.3.0: macOS and Windows builds"
+   git push origin v0.3.0
+   ```
+
+3. CI builds everything again from the tag, checks that the tag points at a commit on `main` (it stops otherwise),
+   writes `SHA256SUMS`, and publishes the GitHub release with generated notes.
+
+`v*` tags are protected by a second ruleset: once pushed, they can't be moved or deleted. If a release turns out
+bad, fix it on `main` and release the next patch version; don't re-tag.
+
 ## License
 
 The probe, scripts and build files here are [MIT](LICENSE). The release archives also contain SDL3, which is under

@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: build (${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
@@ -66,13 +67,35 @@ jobs:
             grep -q '^sdl_version=' <<<"$out"
           done
 
+  # The one check main's ruleset requires: green only if every build and test job is, so the matrix can change
+  # without touching the ruleset.
+  ci:
+    if: always()
+    needs: [build, macos-intel]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: All builds passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, macos-intel]
+    needs: ci
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      # Releases come only from commits that went through main's PR + CI process.
+      - name: Tag must point at a commit on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+          echo "$GITHUB_REF_NAME ($GITHUB_SHA) vs main: $status"
+          case "$status" in identical | behind) ;; *) echo "::error::$GITHUB_REF_NAME is not on main"; exit 1 ;; esac
       - uses: actions/download-artifact@v7
         with:
           path: dist
