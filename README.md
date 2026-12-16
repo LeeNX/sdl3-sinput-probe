@@ -110,9 +110,10 @@ sdl3probe [--wait S] [--events S] [--rumble LO HI MS] [--led R G B] [--player N]
 It waits up to `--wait` seconds for a gamepad, then prints one `key=value` line per fact:
 
 - `driver`: which SDL joystick backend owns the device, from the driver byte SDL puts in the joystick GUID
-  (also printed, as `guid`). `hidapi` is SDL's own HID driver, the SInput one here. Anything else means SDL fell
-  back to an OS backend: `evdev` on Linux; `iokit` or `mfi` (GameController.framework) on macOS; `rawinput`,
-  `wgi`, `xinput`, `gameinput` or `dinput` on Windows.
+  (also printed, as `guid`). `hidapi` is SDL's own HID driver, the SInput one here. These mean SDL fell back to an
+  OS backend: `evdev` on Linux; `iokit` or `mfi` (GameController.framework) on macOS; `rawinput`, `wgi`,
+  `xinput`, `gameinput` or `dinput` on Windows. `virtual` is an SDL virtual joystick, and `other` a driver byte
+  the probe doesn't know (check `guid`).
 - name, path, VID/PID, gamepad type, connection, power and battery
 - `cap.*`: rumble, trigger rumble, RGB/mono/player LED
 - buttons and axes present, starting axis state (`state.*`), touchpads, accel/gyro and their rates, the mapping string
