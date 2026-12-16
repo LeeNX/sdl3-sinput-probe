@@ -119,8 +119,9 @@ if [ "$OS" = macos ]; then
     # This host's own slice must run on its own.
     smoke "$WORK/thin-$( [ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)/sdl3-$SDL_VERSION/bin/sdl3probe"
 else
-    # DLL names in the import tables (and a few other strings): system DLLs only, no VC++ runtime.
-    echo "== linked"
+    # Every DLL name in the binaries: the import tables, plus DLLs SDL loads only if present (gameinput.dll,
+    # steam_api64.dll, ...). None may be the VC++ runtime.
+    echo "== DLL names (imports and optional runtime loads)"
     dlls=$(grep -aohiE '[a-z0-9_.-]+\.dll' "$P/bin/sdl3probe.exe" "$P/bin/SDL3.dll" | tr '[:upper:]' '[:lower:]' | sort -u)
     echo "$dlls"
     if echo "$dlls" | grep -E '^(vcruntime|msvcp|msvcr)'; then
