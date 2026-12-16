@@ -30,6 +30,11 @@ updates:
       time: "06:00"
     cooldown:
       default-days: 7
+    ignore:
+      # The typos repo also tags its sub-crates (varcon-core-v5.0.8, ...), which Dependabot reads as typos 5.x
+      # (see #6). typos itself is v1.x, so ignore anything from 2 up.
+      - dependency-name: "https://github.com/crate-ci/typos"
+        versions: [">= 2"]
     groups:
       pre-commit-hooks:
         patterns: ["*"]
