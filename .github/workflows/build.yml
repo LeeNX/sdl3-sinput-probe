@@ -144,8 +144,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Releases come only from commits that went through main's PR + CI process.
+      # Releases come only from commits that went through main's PR + CI process. A pre-release tag (vX.Y.Z-<suffix>,
+      # e.g. v0.4.0-rc1) may sit on a branch, to try a build on the HIL before it reaches main: it publishes as a
+      # GitHub prerelease.
       - name: Tag must point at a commit on main
+        if: ${{ !contains(github.ref_name, '-') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -164,3 +167,4 @@ jobs:
             dist/*.zip
             dist/SHA256SUMS
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
