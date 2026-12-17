@@ -6,7 +6,11 @@ gamepads over Bluetooth LE on a Raspberry Pi, where the distro's SDL3 is too old
 SInput HIDAPI driver arrived in 3.4.0). It now builds for the common desktop platforms too, so the same probe can
 compare how SDL sees one device on Linux, macOS and Windows.
 
-- **Pinned:** SDL 3.4.18, with the source tarball's sha256 checked before building.
+- **Pinned:** SDL 3.4.22, with the source tarball's sha256 checked before building.
+- **Patched (Linux only):** the trixie builds apply `patches/*.patch` to the SDL source before building. Currently
+  `0001-linux-evdev-sysfs-leds-player-battery.patch`: SDL's evdev backend drives the kernel driver's RGB and player
+  LEDs (LED class in sysfs) and reads its `power_supply` battery, as SDL's HIDAPI driver does over hidraw. The
+  macOS and Windows builds are the plain release.
 - **Self-contained:** each archive unpacks anywhere and installs nothing system-wide. `sdl3probe` finds the SDL
   library next to it (`$ORIGIN/../lib` on Linux, `@executable_path/../lib` on macOS, the same `bin/` folder on
   Windows) and otherwise needs only what the OS ships.
@@ -16,15 +20,15 @@ compare how SDL sees one device on Linux, macOS and Windows.
 
 | Archive | For | Built on | Tested with a device |
 |---|---|---|---|
-| `sdl3-3.4.18-trixie-arm64.tar.gz` | Raspberry Pi 3/4/5 (64-bit Raspberry Pi OS), other arm64 Linux with glibc ≥ 2.38 | `ubuntu-24.04-arm` | ✅ Pi 3B+ |
-| `sdl3-3.4.18-trixie-amd64.tar.gz` | x86-64 Linux with glibc ≥ 2.38 | `ubuntu-24.04` | ✅ Ubuntu |
-| `sdl3-3.4.18-macos-universal.tar.gz` | macOS 11+, Apple silicon and Intel (both in one binary) | `macos-15` | ✅ Apple silicon, both slices |
-| `sdl3-3.4.18-macos-arm64.tar.gz` | macOS 11+, Apple silicon only | `macos-15` (split from universal) | ✅ |
-| `sdl3-3.4.18-macos-x64.tar.gz` | macOS 11+, Intel only | `macos-15` (split from universal) | ✅ under Rosetta; CI runs it on `macos-15-intel` |
-| `sdl3-3.4.18-windows-x64.zip` | Windows 10/11 x64 (also runs on Windows on Arm) | `windows-2025`, MSVC | not yet |
-| `sdl3-3.4.18-windows-arm64.zip` | Windows 11 on Arm | `windows-11-arm`, MSVC | not yet |
+| `sdl3-3.4.22-trixie-arm64.tar.gz` | Raspberry Pi 3/4/5 (64-bit Raspberry Pi OS), other arm64 Linux with glibc ≥ 2.38 | `ubuntu-24.04-arm` | ✅ Pi 3B+ |
+| `sdl3-3.4.22-trixie-amd64.tar.gz` | x86-64 Linux with glibc ≥ 2.38 | `ubuntu-24.04` | ✅ Ubuntu |
+| `sdl3-3.4.22-macos-universal.tar.gz` | macOS 11+, Apple silicon and Intel (both in one binary) | `macos-15` | ✅ Apple silicon, both slices |
+| `sdl3-3.4.22-macos-arm64.tar.gz` | macOS 11+, Apple silicon only | `macos-15` (split from universal) | ✅ |
+| `sdl3-3.4.22-macos-x64.tar.gz` | macOS 11+, Intel only | `macos-15` (split from universal) | ✅ under Rosetta; CI runs it on `macos-15-intel` |
+| `sdl3-3.4.22-windows-x64.zip` | Windows 10/11 x64 (also runs on Windows on Arm) | `windows-2025`, MSVC | not yet |
+| `sdl3-3.4.22-windows-arm64.zip` | Windows 11 on Arm | `windows-11-arm`, MSVC | not yet |
 
-Every archive has the same layout: `sdl3-3.4.18/bin/sdl3probe[.exe]`, the SDL library in `lib/` (Windows: `SDL3.dll`
+Every archive has the same layout: `sdl3-3.4.22/bin/sdl3probe[.exe]`, the SDL library in `lib/` (Windows: `SDL3.dll`
 in `bin/`), headers in `include/`. CI runs each probe it builds, checks what each one links against (Linux: no
 glibc newer than 2.41; macOS: only system frameworks, both slices present; Windows: no VC++ runtime DLL, since the
 probe links the CRT statically and SDL uses none), and publishes all of them on a `v*` tag.
@@ -36,15 +40,15 @@ Download the archive for your platform from [Releases](../../releases) and check
 ```sh
 # Linux, macOS
 sha256sum -c SHA256SUMS --ignore-missing        # macOS: shasum -a 256 -c SHA256SUMS --ignore-missing
-mkdir -p ~/sdl3 && tar -C ~/sdl3 -xzf sdl3-3.4.18-trixie-arm64.tar.gz
-~/sdl3/sdl3-3.4.18/bin/sdl3probe --wait 10
+mkdir -p ~/sdl3 && tar -C ~/sdl3 -xzf sdl3-3.4.22-trixie-arm64.tar.gz
+~/sdl3/sdl3-3.4.22/bin/sdl3probe --wait 10
 ```
 
 ```powershell
 # Windows
-Get-FileHash sdl3-3.4.18-windows-x64.zip        # compare with SHA256SUMS
-Expand-Archive sdl3-3.4.18-windows-x64.zip $HOME\sdl3
-& $HOME\sdl3\sdl3-3.4.18\bin\sdl3probe.exe --wait 10
+Get-FileHash sdl3-3.4.22-windows-x64.zip        # compare with SHA256SUMS
+Expand-Archive sdl3-3.4.22-windows-x64.zip $HOME\sdl3
+& $HOME\sdl3\sdl3-3.4.22\bin\sdl3probe.exe --wait 10
 ```
 
 ### Unsigned builds: macOS Gatekeeper, Windows SmartScreen
@@ -56,14 +60,14 @@ load `libSDL3.0.dylib` ("cannot be opened because Apple cannot check it for mali
 verify..."). Once you've checked the archive against `SHA256SUMS`, clear the tag on the unpacked folder:
 
 ```sh
-xattr -dr com.apple.quarantine ~/sdl3/sdl3-3.4.18
+xattr -dr com.apple.quarantine ~/sdl3/sdl3-3.4.22
 ```
 
 Archives fetched with `curl`/`wget`/`gh release download` aren't tagged, and nor is anything you build yourself (see
 below). Neither gets a Gatekeeper prompt.
 
 On Windows, a downloaded zip carries the Mark of the Web, and SmartScreen may warn about the unsigned
-`sdl3probe.exe`. Unblock the zip before extracting it (`Unblock-File sdl3-3.4.18-windows-x64.zip`, or Properties →
+`sdl3probe.exe`. Unblock the zip before extracting it (`Unblock-File sdl3-3.4.22-windows-x64.zip`, or Properties →
 Unblock); a local build has no such mark.
 
 ## Build it yourself
@@ -78,7 +82,7 @@ arch (an Apple-silicon Mac builds arm64 natively through podman machine or Docke
 qemu emulation and are much slower.
 
 ```sh
-./build.sh arm64      # -> dist/sdl3-3.4.18-trixie-arm64.tar.gz
+./build.sh arm64      # -> dist/sdl3-3.4.22-trixie-arm64.tar.gz
 ./build.sh amd64
 ```
 
@@ -87,7 +91,7 @@ qemu emulation and are much slower.
 M-series Mac):
 
 ```sh
-./scripts/build-native.sh   # -> dist/sdl3-3.4.18-macos-{universal,arm64,x64}.tar.gz
+./scripts/build-native.sh   # -> dist/sdl3-3.4.22-macos-{universal,arm64,x64}.tar.gz
 ```
 
 **Windows**: needs [Git for Windows](https://gitforwindows.org/) (the build script runs in Git Bash), Visual
@@ -96,8 +100,8 @@ arm64), and CMake 3.16 or later on `PATH` (the one bundled with Visual Studio co
 No developer prompt is needed: CMake finds Visual Studio itself. From Git Bash:
 
 ```sh
-./scripts/build-native.sh x64     # -> dist/sdl3-3.4.18-windows-x64.zip
-./scripts/build-native.sh arm64   # -> dist/sdl3-3.4.18-windows-arm64.zip
+./scripts/build-native.sh x64     # -> dist/sdl3-3.4.22-windows-x64.zip
+./scripts/build-native.sh arm64   # -> dist/sdl3-3.4.22-windows-arm64.zip
 SKIP_RUN=1 ./scripts/build-native.sh arm64   # cross-building on x64: can't run the arm64 probe there
 ```
 
@@ -158,7 +162,7 @@ on Linux, `/dev/cu.usbserial-*` on macOS, `COM3` or similar on Windows.
 
 ```sh
 pip install pyserial
-python3 tools/sinput_try.py /dev/ttyUSB0 ~/sdl3/sdl3-3.4.18/bin/sdl3probe [--no-hidapi] [--connect MAC]
+python3 tools/sinput_try.py /dev/ttyUSB0 ~/sdl3/sdl3-3.4.22/bin/sdl3probe [--no-hidapi] [--connect MAC]
 ```
 
 ## Results so far
@@ -189,7 +193,7 @@ either. Button latency (press over serial to SDL event, p50 of 40) came out betw
 evdev reads about 1 ms faster only because SDL times evdev events with the kernel's timestamp.
 
 2026-12-16 on an Apple-silicon Mac (macOS 27.2.1), with an ESP32 (esp32dev) running `hil_runner` `sinput` over
-BLE, using `sdl3-3.4.18-macos-universal`. `driver=hidapi` (path `DevSrvsID:…`, wireless). `sinput_try.py` gave the
+BLE, using `sdl3-3.4.22-macos-universal`. `driver=hidapi` (path `DevSrvsID:…`, wireless). `sinput_try.py` gave the
 same as the Pi's HIDAPI column: 26 buttons, sticks, hat, triggers, 1 touchpad with 2 fingers, accel/gyro at 200 Hz
 with matching values, rumble left=200 right=40, RGB 10/20/30, player index 2 → LED 3, and both corner cases below.
 The x86_64 slice under Rosetta found the same device the same way. Press to event (serial command to SDL's
@@ -217,7 +221,7 @@ capacity 77. A new power state also waited for the next button or axis change, a
 ([#368](https://github.com/lemmingDev/ESP32-BLE-Gamepad/pull/368)) fixed all three. A battery level set on its own
 now reads as on battery, present with neither charging nor discharging reads as charged, and a power-state change
 sends a report straight away. An idle SInput gamepad also resends its report every 60 s (the heartbeat,
-`setSInputHeartbeatMs()`). With 0.9.1, after `BATTERY 77` (2026-12-16, SDL 3.4.18 on macOS 27; on a Raspberry Pi 4
+`setSInputHeartbeatMs()`). With 0.9.1, after `BATTERY 77` (2026-12-16, SDL 3.4.22 on macOS 27; on a Raspberry Pi 4
 the raw reports carry the same plug status and level):
 
 | `hil_runner` | SDL `power` | SDL `battery` |

@@ -8,8 +8,8 @@
 # SDL_SHA256 pick another SDL release, as in build-in-container.sh; SKIP_RUN=1 skips running the built probe.
 set -euo pipefail
 
-SDL_VERSION=${SDL_VERSION:-3.4.18}
-SDL_SHA256=${SDL_SHA256:-9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3}
+SDL_VERSION=${SDL_VERSION:-3.4.22}
+SDL_SHA256=${SDL_SHA256:-60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427}
 MACOS_MIN=${MACOS_MIN:-11.0}
 cd "$(dirname "$0")/.."
 ROOT=$PWD

@@ -9,8 +9,9 @@
 
 minimum_pre_commit_version: "3.5.0"
 
-# Raw hardware logs stay as captured (whitespace and all); .build/ and dist/ are build output.
-exclude: ^(results|\.build|dist)/
+# Raw hardware logs stay as captured (whitespace and all); .build/ and dist/ are build output; patches/ must stay
+# byte-exact for `patch` (a diff's blank context line is a single space).
+exclude: ^(results|patches|\.build|dist)/
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

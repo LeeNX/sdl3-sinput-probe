@@ -24,6 +24,13 @@ jobs:
           - target: trixie-amd64
             runner: ubuntu-24.04
             run: ENGINE=docker ./build.sh amd64
+          # The same without patches/*.patch: the plain release to compare the patched build against.
+          - target: trixie-arm64-plain
+            runner: ubuntu-24.04-arm
+            run: SDL_PATCHES=0 ENGINE=docker ./build.sh arm64
+          - target: trixie-amd64-plain
+            runner: ubuntu-24.04
+            run: SDL_PATCHES=0 ENGINE=docker ./build.sh amd64
           # One universal (arm64 + x86_64) build, also split into arm64 and x64 tarballs; the macos-intel job below
           # runs the x86_64 code.
           - target: macos

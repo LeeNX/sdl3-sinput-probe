@@ -3,8 +3,8 @@
 # Links against nothing newer than MAX_GLIBC (Raspberry Pi OS / Debian trixie ship 2.41).
 set -eu
 
-SDL_VERSION=${SDL_VERSION:-3.4.18}
-SDL_SHA256=${SDL_SHA256:-9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3}
+SDL_VERSION=${SDL_VERSION:-3.4.22}
+SDL_SHA256=${SDL_SHA256:-60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427}
 MAX_GLIBC=${MAX_GLIBC:-2.41}
 ARCH=$(dpkg --print-architecture)
 NAME=sdl3-$SDL_VERSION-trixie-$ARCH
@@ -18,6 +18,15 @@ cd /tmp
 curl -fsSL -o sdl.tar.gz "https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VERSION/SDL3-$SDL_VERSION.tar.gz"
 echo "$SDL_SHA256  sdl.tar.gz" | sha256sum -c -
 tar xzf sdl.tar.gz
+# Linux-only SDL changes under test (patches/*.patch, against this SDL_VERSION); the macOS/Windows builds take the
+# plain release, and so does SDL_PATCHES=0.
+for patch in /w/patches/*.patch; do
+    [ "${SDL_PATCHES:-1}" != 0 ] || break
+    [ -e "$patch" ] || continue
+    echo "== applying $(basename "$patch")"
+    patch -d "SDL3-$SDL_VERSION" -p1 --forward --no-backup-if-mismatch <"$patch"
+    NAME=sdl3-$SDL_VERSION-patched-trixie-$ARCH  # so a patched archive never passes for the plain release
+done
 
 # Headless: no video/audio/X11/Wayland; only what a gamepad needs. HIDAPI goes through hidraw (no libusb), and
 # libudev is dlopen'd at runtime for hotplug.
